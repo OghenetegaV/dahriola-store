@@ -50,6 +50,14 @@ export async function getSheet(headers: string[], tabTitle?: string, spreadsheet
 
   if (!sheet.headerValues || sheet.headerValues.length === 0) {
     await sheet.setHeaderRow(headers);
+  } else {
+    // A tab made before new columns were added: add the missing headers on the right
+    const missing = headers.filter((h) => !sheet.headerValues.includes(h));
+    if (missing.length) {
+      const next = [...sheet.headerValues, ...missing];
+      if (sheet.columnCount < next.length) await sheet.resize({ rowCount: sheet.rowCount, columnCount: next.length });
+      await sheet.setHeaderRow(next);
+    }
   }
 
   return sheet;

@@ -2,11 +2,10 @@
 
 import { COUNT, countRows, db, unwrap } from "@/src/lib/supabase/admin";
 import { productsByIds } from "@/src/lib/catalog";
-import { randomId, safeEqual, sha256 } from "@/src/lib/signing";
+import { randomId, sha256 } from "@/src/lib/signing";
 import { SITE_URL } from "@/src/lib/events";
-import { sendListCreatedEmail } from "@/src/lib/mailer";
 import { trackBrevoEvent } from "@/src/lib/brevo";
-import { hasUsableAddress, loadListDoc, type ListAddress, type ListItemDoc } from "@/src/lib/sharedLists";
+import { hasUsableAddress, isOwnerToken, loadListDoc, type ListAddress, type ListItemDoc } from "@/src/lib/sharedLists";
 
 export type ShareItemInput = {
   key?: string;
@@ -81,7 +80,7 @@ export async function saveSharedList(input: SaveListInput): Promise<
     // ---- update an existing list ----
     if (input.publicId && input.editToken) {
       const existing = await loadListDoc(clean(input.publicId, 20));
-      if (!existing || !existing.editTokenHash || !safeEqual(existing.editTokenHash, sha256(input.editToken))) {
+      if (!existing || !isOwnerToken(existing, input.editToken)) {
         return { success: false, message: "This list can't be edited from here. Share it again to create a new link." };
       }
       const oldByKey = new Map((existing.items || []).map((i) => [i.key, i]));
@@ -169,13 +168,7 @@ export async function saveSharedList(input: SaveListInput): Promise<
         items: newItems.map((i) => i.productName).filter(Boolean),
         has_delivery_address: !!address,
       });
-      await sendListCreatedEmail({
-        to: ownerEmail,
-        ownerName,
-        kind,
-        shareUrl,
-        manageUrl: `${shareUrl}?manage=${editToken}`,
-      });
+      // The "ready to share" email goes out a day later, from the daily job (sendListShareEmails)
     }
     return {
       success: true,
@@ -209,7 +202,7 @@ function buildItem(i: ShareItemInput, names: Map<string, string>): Omit<ListItem
 /** The owner's own view of their list, including their saved address. */
 export async function getListForOwner(publicId: string, editToken: string) {
   const doc = await loadListDoc(clean(publicId, 20));
-  if (!doc || !doc.editTokenHash || !editToken || !safeEqual(doc.editTokenHash, sha256(editToken))) return null;
+  if (!isOwnerToken(doc, editToken)) return null;
   return {
     publicId: doc.publicId,
     kind: doc.kind,
@@ -237,7 +230,7 @@ export async function getListForOwner(publicId: string, editToken: string) {
 
 export async function setListActive(publicId: string, editToken: string, active: boolean) {
   const doc = await loadListDoc(clean(publicId, 20));
-  if (!doc || !doc.editTokenHash || !safeEqual(doc.editTokenHash, sha256(editToken || ""))) {
+  if (!doc || !isOwnerToken(doc, editToken)) {
     return { success: false };
   }
   unwrap(await db().from("shared_lists").update({ active: !!active }).eq("id", doc._id), "Updating the list");

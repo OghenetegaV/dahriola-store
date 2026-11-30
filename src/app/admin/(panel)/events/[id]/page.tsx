@@ -32,6 +32,7 @@ type EventRow = {
   featured_product_ids: string[] | null;
   follow_ups_enabled: boolean;
   attendee_code: string | null;
+  rsvp_discount: number | null;
   updated_at: string;
 };
 
@@ -76,6 +77,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
           featuredProductIds: event.featured_product_ids || [],
           followUpsEnabled: event.follow_ups_enabled,
           attendeeCode: event.attendee_code || "",
+          rsvpDiscount: String(event.rsvp_discount ?? 10),
         }}
       />
     </>

@@ -35,6 +35,7 @@ export default async function NewEventPage() {
           featuredProductIds: [],
           followUpsEnabled: false,
           attendeeCode: "",
+          rsvpDiscount: "10",
         }}
       />
     </>

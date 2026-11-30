@@ -10,6 +10,7 @@ import {
   isEventPast,
 } from "@/src/lib/events";
 import { imageUrl } from "@/src/lib/images";
+import { reviewInvite } from "@/src/lib/eventReviews";
 
 export const dynamic = "force-dynamic";
 
@@ -37,13 +38,23 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function EventPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ review?: string }>;
+}) {
   const { slug } = await params;
   const event = await getEvent(slug);
   if (!event) notFound();
 
-  // Once the event is over, the page becomes its recap
-  if (isEventPast(event)) return <EventRecap event={event} />;
+  // Once the event is over, the page becomes its recap (with guest reviews)
+  if (isEventPast(event)) {
+    const { review } = await searchParams;
+    const invite = review ? await reviewInvite(event._id, review) : null;
+    return <EventRecap event={event} reviewInvite={invite} />;
+  }
 
   return <UpcomingEvent event={event} description={event.description} />;
 }

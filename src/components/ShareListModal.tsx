@@ -172,7 +172,7 @@ export default function ShareListModal({ open, onClose, kind, items, onSaved }: 
                       onChange={(e) => setOwnerEmail(e.target.value)}
                       className={field}
                     />
-                    <p className="mt-1 text-[11px] text-neutral-400">We&apos;ll email you a link to manage your {label}, and let you know when someone sends a gift.</p>
+                    <p className="mt-1 text-[11px] text-neutral-400">We&apos;ll email you a link to manage your {label} tomorrow, and let you know when someone sends a gift.</p>
                   </div>
                   <textarea
                     placeholder="A note for whoever's gifting (optional)"
@@ -239,7 +239,7 @@ export default function ShareListModal({ open, onClose, kind, items, onSaved }: 
                   </div>
                   <h2 className="font-display text-2xl">Your {label} is ready to share</h2>
                   <p className="mt-2 text-[13px] text-neutral-500">
-                    {ownerEmail ? "We've emailed you a private link to manage it." : "Keep this page's link to update your list later from this device."}
+                    {ownerEmail ? "We'll email you a private link to manage it tomorrow." : "Keep this page's link to update your list later from this device."}
                   </p>
 
                   <div className="mt-6 flex items-center gap-2 rounded-lg border border-neutral-200 p-2 pl-3">

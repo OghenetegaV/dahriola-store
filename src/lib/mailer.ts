@@ -3,6 +3,7 @@
 import { deliverEmail, type EmailAttachment } from "@/src/lib/emailDelivery";
 import { type EventRecap, SITE_URL, eventUrl, formatEventDateRange } from "@/src/lib/events";
 import { imageUrl } from "@/src/lib/images";
+import { reviewLink } from "@/src/lib/eventReviews";
 
 export function esc(value: unknown) {
   return String(value ?? "")
@@ -64,6 +65,31 @@ export async function sendListCreatedEmail(p: {
   return sendMail({ tag: "shared-list-created", to: p.to, toName: p.ownerName, subject: `Your DAHRIOLA ${what} is ready to share`, html: shell(`Your ${what} is ready to share`, body) });
 }
 
+/** Gift milestones on a shared wishlist: three gifts bought, then the whole list bought. */
+export async function sendGiftMilestoneEmail(p: {
+  to: string;
+  ownerName: string;
+  milestone: "three" | "cleared";
+  manageUrl: string;
+}) {
+  const first = esc(p.ownerName.split(" ")[0] || "there");
+  if (p.milestone === "three") {
+    const body = `
+      <p>Hi ${first},</p>
+      <p><strong>Three gifts</strong> have now been bought from your DAHRIOLA wishlist. Your people are showing up for you! 🔥</p>
+      <p>There's still more on your list. Share it again and keep the love coming.</p>
+      <p style="text-align:center;margin:24px 0;">${button(p.manageUrl, "Share my wishlist")}</p>`;
+    return sendMail({ tag: "wishlist-three-gifts", to: p.to, toName: p.ownerName, subject: "Na you dey hot! 🔥 3 gifts from your wishlist", html: shell("Na you dey hot!", body) });
+  }
+  const body = `
+    <p>Hi ${first},</p>
+    <p>Every single piece on your DAHRIOLA wishlist has been bought for you. Your wishlist is officially cleared! 🎉</p>
+    <p>We're making each piece with care and we'll be in touch about delivery.</p>
+    <p>Already dreaming of what's next? Start a new wishlist and keep it ready for the next celebration.</p>
+    <p style="text-align:center;margin:24px 0;">${button(`${SITE_URL}/category/all`, "Start a new wishlist")}</p>`;
+  return sendMail({ tag: "wishlist-cleared", to: p.to, toName: p.ownerName, subject: "Your wishlist has been cleared! 🎉", html: shell("Wishlist cleared!", body) });
+}
+
 export async function sendGiftReceivedEmail(p: {
   to: string;
   ownerName: string;
@@ -92,7 +118,7 @@ export async function sendGiftReceivedEmail(p: {
 
 export function buildEventFollowUpEmail(
   event: EventRecap,
-  recipient: { name?: string; email: string },
+  recipient: { name?: string; email: string; _id?: string },
   kind: "attended" | "missed"
 ) {
   const first = esc(String(recipient.name || "").trim().split(/\s+/)[0] || "there");
@@ -149,6 +175,15 @@ export function buildEventFollowUpEmail(
         <div style="font-size:15px;line-height:1.65;">${intro}</div>
         ${codeBox}
         <p style="text-align:center;margin:26px 0 8px;">${cta}</p>
+        ${
+          kind === "attended" && recipient._id
+            ? `<div style="margin:26px 0 0;padding:18px;border:1px solid #e8e3d9;text-align:center;">
+                 <p style="margin:0;font-family:Georgia,serif;font-size:18px;">How was it?</p>
+                 <p style="margin:6px 0 12px;font-size:13px;color:#555;">Tell us in a minute. Your review helps us make the next one even better.</p>
+                 <a href="${esc(reviewLink(event.slug, recipient._id))}" style="color:#1a1a1a;font-size:13px;font-weight:bold;">★★★★★ &nbsp;Leave a review →</a>
+               </div>`
+            : ""
+        }
         ${productGrid}
       </td></tr>
       <tr><td style="padding:20px 32px 28px;font-size:11px;color:#9a9284;text-align:center;">
@@ -166,7 +201,7 @@ export function buildEventFollowUpEmail(
 
 export async function sendEventFollowUpEmail(
   event: EventRecap,
-  recipient: { name?: string; email: string },
+  recipient: { name?: string; email: string; _id?: string },
   kind: "attended" | "missed"
 ) {
   const { subject, html } = buildEventFollowUpEmail(event, recipient, kind);

@@ -9,6 +9,7 @@ import { openNewsletterPopup } from "@/src/components/NewsletterPopup";
 import { useStore } from "@/src/store/useStore";
 import { type EventRecap as EventRecapData, eventLocation, formatEventDateRange, videoEmbed } from "@/src/lib/events";
 import { imageUrl } from "@/src/lib/images";
+import EventReviews from "@/src/components/events/EventReviews";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -127,7 +128,14 @@ function toColumns(images: GalleryImage[], count: number) {
   return cols;
 }
 
-export default function EventRecap({ event }: { event: EventRecapData }) {
+export default function EventRecap({
+  event,
+  reviewInvite,
+}: {
+  event: EventRecapData;
+  /** Set when a guest arrives from the review link in their follow-up email */
+  reviewInvite?: { token: string; name: string } | null;
+}) {
   const reduce = useReducedMotion();
   const { currency, exchangeRates } = useStore();
   const [open, setOpen] = useState<number | null>(null);
@@ -389,6 +397,9 @@ export default function EventRecap({ event }: { event: EventRecapData }) {
           </div>
         </section>
       )}
+
+      {/* ================= GUEST REVIEWS ================= */}
+      <EventReviews eventId={event._id} reviews={event.reviews || []} invite={reviewInvite} />
 
       {/* ================= NEXT TIME ================= */}
       <section className="relative pb-28">

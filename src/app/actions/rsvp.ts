@@ -6,8 +6,8 @@ import { getEventSummaryById } from "@/src/lib/eventsData";
 import { appendRow } from "@/src/lib/googleSheets";
 import { trackBrevoEvent, upsertContact } from "@/src/lib/brevo";
 import { identityToken } from "@/src/lib/identity";
-import { optBackIn } from "@/src/lib/marketing";
-import type { EventSummary } from "@/src/lib/events";
+import { createPersonalCoupon, getMarketingSettings, optBackIn } from "@/src/lib/marketing";
+import { type EventSummary, attendingDayLabel, eventDays } from "@/src/lib/events";
 import { sendRsvpConfirmation, sendStoreAlert } from "@/src/app/actions/email";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -22,6 +22,10 @@ const SHEET_HEADERS = [
   "Marketing opt-in",
   "Ticket Code",
   "Registered At",
+  "Attending day",
+  "Friend who told them",
+  "Looking forward to",
+  "Discount code",
 ];
 
 function makeTicketCode() {
@@ -37,18 +41,25 @@ export type RsvpInput = {
   phone?: string;
   guests?: number;
   source?: string;
+  /** Multi-day events: a day from eventDays() as YYYY-MM-DD, or "all" */
+  attendingDay?: string;
+  /** When they heard from a friend: who */
+  referredBy?: string;
+  lookingForward?: string;
   marketingOptIn?: boolean;
 };
 
 export type RsvpResult =
-  | { success: true; ticketCode: string; alreadyRegistered?: boolean; did?: string }
+  | { success: true; ticketCode: string; couponCode?: string; discount?: number; alreadyRegistered?: boolean; did?: string }
   | { success: false; message: string };
 
 export async function submitRsvp(input: RsvpInput): Promise<RsvpResult> {
   const name = String(input.name || "").trim();
   const email = String(input.email || "").trim().toLowerCase();
   const phone = String(input.phone || "").trim();
-  const source = String(input.source || "").trim();
+  const source = String(input.source || "").trim().slice(0, 60);
+  const referredBy = source === "A friend" ? String(input.referredBy || "").trim().slice(0, 120) : "";
+  const lookingForward = String(input.lookingForward || "").trim().slice(0, 600);
 
   if (!name) return { success: false, message: "Please enter your name." };
   if (!EMAIL_REGEX.test(email)) return { success: false, message: "Please enter a valid email address." };
@@ -65,20 +76,30 @@ export async function submitRsvp(input: RsvpInput): Promise<RsvpResult> {
       return { success: false, message: "RSVPs for this event are closed." };
     }
 
+    // Multi-day events ask which day they're coming
+    const days = eventDays(event);
+    let attendingDay = "";
+    if (days.length > 1) {
+      attendingDay = String(input.attendingDay || "");
+      if (attendingDay !== "all" && !days.some((d) => d.value === attendingDay)) {
+        return { success: false, message: "Pick the day you're pulling up, so we can get ready for you." };
+      }
+    }
+
     const maxGuests = Math.max(0, event.maxGuests ?? 1);
     const guests = Math.min(Math.max(0, Math.floor(Number(input.guests) || 0)), maxGuests);
 
     const existing = unwrap(
       await db()
         .from("rsvps")
-        .select("name, guests, ticketCode:ticket_code")
+        .select("name, guests, ticketCode:ticket_code, attendingDay:attending_day, couponCode:coupon_code")
         .eq("event_id", event._id)
         .eq("email_lc", lc(email))
         .order("created_at", { ascending: true })
         .limit(1)
         .maybeSingle(),
       "Checking for an existing RSVP"
-    ) as { name: string | null; guests: number; ticketCode: string } | null;
+    ) as { name: string | null; guests: number; ticketCode: string; attendingDay: string | null; couponCode: string | null } | null;
 
     // Already registered: resend their ticket rather than creating a duplicate
     if (existing) {
@@ -87,8 +108,18 @@ export async function submitRsvp(input: RsvpInput): Promise<RsvpResult> {
         email,
         guests: existing.guests,
         ticketCode: existing.ticketCode,
+        attendingDay: attendingDayLabel(event, existing.attendingDay),
+        couponCode: existing.couponCode || undefined,
+        discount: event.rsvpDiscount || 0,
       });
-      return { success: true, ticketCode: existing.ticketCode, alreadyRegistered: true, did: identityToken(email) };
+      return {
+        success: true,
+        ticketCode: existing.ticketCode,
+        couponCode: existing.couponCode || undefined,
+        discount: event.rsvpDiscount || 0,
+        alreadyRegistered: true,
+        did: identityToken(email),
+      };
     }
 
     if (event.capacity) {
@@ -105,6 +136,25 @@ export async function submitRsvp(input: RsvpInput): Promise<RsvpResult> {
     const ticketCode = makeTicketCode();
     const createdAt = new Date().toISOString();
 
+    // Everyone gets their own one-use code, valid until a while after the event
+    const discount = Math.max(0, Math.min(90, Number(event.rsvpDiscount) || 0));
+    let couponCode: string | undefined;
+    if (discount > 0) {
+      try {
+        const { codeValidDays } = await getMarketingSettings();
+        const daysToEnd = Math.max(0, Math.ceil((new Date(event.endDate).getTime() - Date.now()) / 86_400_000));
+        couponCode = await createPersonalCoupon({
+          email,
+          percent: discount,
+          days: daysToEnd + codeValidDays,
+          prefix: "RSVP",
+          purpose: `RSVP: ${event.title}`.slice(0, 120),
+        });
+      } catch (err) {
+        console.error("RSVP code failed:", err);
+      }
+    }
+
     unwrap(
       await db().from("rsvps").insert({
         event_id: event._id,
@@ -113,6 +163,10 @@ export async function submitRsvp(input: RsvpInput): Promise<RsvpResult> {
         phone,
         guests,
         source,
+        attending_day: attendingDay || null,
+        referred_by: referredBy || null,
+        looking_forward: lookingForward || null,
+        coupon_code: couponCode || null,
         marketing_opt_in: !!input.marketingOptIn,
         ticket_code: ticketCode,
         checked_in: false,
@@ -134,6 +188,10 @@ export async function submitRsvp(input: RsvpInput): Promise<RsvpResult> {
       "Marketing opt-in": input.marketingOptIn ? "Yes" : "No",
       "Ticket Code": ticketCode,
       "Registered At": createdAt,
+      "Attending day": attendingDayLabel(event, attendingDay),
+      "Friend who told them": referredBy,
+      "Looking forward to": lookingForward,
+      "Discount code": couponCode || "",
     };
     const tab = `RSVP – ${event.title}`.slice(0, 99);
     const rsvpSheetId = process.env.RSVP_SHEET_ID?.trim();
@@ -154,7 +212,15 @@ export async function submitRsvp(input: RsvpInput): Promise<RsvpResult> {
       }
     });
 
-    await sendRsvpConfirmation(event, { name, email, guests, ticketCode });
+    await sendRsvpConfirmation(event, {
+      name,
+      email,
+      guests,
+      ticketCode,
+      attendingDay: attendingDayLabel(event, attendingDay),
+      couponCode,
+      discount,
+    });
     await sendStoreAlert({
       subject: `New RSVP: ${name} for ${event.title}`,
       heading: "Someone new is coming",
@@ -164,7 +230,10 @@ export async function submitRsvp(input: RsvpInput): Promise<RsvpResult> {
         ["Email", email],
         ["Phone", phone || "Not given"],
         ["Bringing", guests ? `${guests} guest${guests === 1 ? "" : "s"}` : "No guests"],
+        ...(attendingDay ? ([["Day", attendingDayLabel(event, attendingDay)]] as [string, string][]) : []),
+        ["Heard from", source ? `${source}${referredBy ? ` (${referredBy})` : ""}` : "Not given"],
       ],
+      quote: lookingForward ? `Looking forward to: ${lookingForward}` : undefined,
       linkPath: `/admin/events/${event._id}/rsvps`,
       linkLabel: "See all RSVPs",
       tag: "store-new-rsvp",
@@ -192,7 +261,7 @@ export async function submitRsvp(input: RsvpInput): Promise<RsvpResult> {
       }
     }
 
-    return { success: true, ticketCode, did: identityToken(email) };
+    return { success: true, ticketCode, couponCode, discount, did: identityToken(email) };
   } catch (error: any) {
     console.error("submitRsvp error:", error?.message || error);
     return { success: false, message: "Something went wrong. Please try again." };

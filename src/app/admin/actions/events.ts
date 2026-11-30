@@ -35,6 +35,8 @@ export type EventInput = {
   featuredProductIds: string[];
   followUpsEnabled: boolean;
   attendeeCode?: string;
+  /** % off for each guest's personal RSVP code (0 = no codes) */
+  rsvpDiscount?: number | string | null;
 };
 
 export async function saveEvent(input: EventInput) {
@@ -59,6 +61,9 @@ export async function saveEvent(input: EventInput) {
 
     const videos = (Array.isArray(input.videos) ? input.videos : []).map((v) => text(v, 600)).filter(Boolean);
     if (videos.some((v) => !isUrl(v))) throw new UserError("Video links should start with https://");
+
+    const rsvpDiscount = numberOrNull(input.rsvpDiscount) ?? 0;
+    if (rsvpDiscount < 0 || rsvpDiscount > 90 || !Number.isInteger(rsvpDiscount)) throw new UserError("The RSVP discount should be a whole number from 0 to 90.");
 
     const attendeeCode = text(input.attendeeCode, 40).toUpperCase();
     if (attendeeCode) {
@@ -99,6 +104,7 @@ export async function saveEvent(input: EventInput) {
       featured_product_ids: [...new Set((Array.isArray(input.featuredProductIds) ? input.featuredProductIds : []).map((p) => text(p, 100)).filter(Boolean))],
       follow_ups_enabled: !!input.followUpsEnabled,
       attendee_code: attendeeCode || null,
+      rsvp_discount: rsvpDiscount,
     };
 
     let id = text(input.id, 100);
@@ -121,6 +127,20 @@ export async function saveEvent(input: EventInput) {
 export async function deleteEvent(id: string) {
   return adminAction(async () => {
     unwrap(await db().from("events").delete().eq("id", id), "Deleting the event");
+    refreshShop();
+  });
+}
+
+export async function setEventReviewApproved(id: string, approved: boolean) {
+  return adminAction(async () => {
+    unwrap(await db().from("event_reviews").update({ approved: !!approved }).eq("id", id), "Updating the review");
+    refreshShop();
+  });
+}
+
+export async function deleteEventReview(id: string) {
+  return adminAction(async () => {
+    unwrap(await db().from("event_reviews").delete().eq("id", id), "Deleting the review");
     refreshShop();
   });
 }

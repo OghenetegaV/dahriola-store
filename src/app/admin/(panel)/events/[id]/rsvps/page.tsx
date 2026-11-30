@@ -4,6 +4,7 @@ import { db, fetchAll, unwrap } from "@/src/lib/supabase/admin";
 import { formatDateTime } from "@/src/lib/admin/format";
 import { EmptyState, FilterTabs, PageHeader, SearchForm, StatCard, Table, Td } from "@/src/components/admin/blocks";
 import { Badge, Card } from "@/src/components/admin/ui";
+import { attendingDayLabel, eventDayCount } from "@/src/lib/events";
 import RsvpActions from "./RsvpActions";
 import { requireAdmin } from "@/src/lib/admin/auth";
 
@@ -21,6 +22,10 @@ type Rsvp = {
   checked_in: boolean;
   checked_in_at: string | null;
   created_at: string;
+  attending_day: string | null;
+  referred_by: string | null;
+  looking_forward: string | null;
+  coupon_code: string | null;
 };
 
 export default async function RsvpsPage({
@@ -37,16 +42,20 @@ export default async function RsvpsPage({
   const show = sp.show === "in" || sp.show === "out" ? sp.show : "all";
 
   const event = unwrap(
-    await db().from("events").select("id, title, capacity, end_date").eq("id", id).maybeSingle(),
+    await db().from("events").select("id, title, capacity, start_date, end_date").eq("id", id).maybeSingle(),
     "Loading the event"
-  ) as { id: string; title: string; capacity: number | null; end_date: string } | null;
+  ) as { id: string; title: string; capacity: number | null; start_date: string; end_date: string } | null;
   if (!event) notFound();
+  const range = { startDate: event.start_date, endDate: event.end_date };
+  const multiDay = eventDayCount(range) > 1;
 
   const all = await fetchAll<Rsvp>(
     (from, to) =>
       db()
         .from("rsvps")
-        .select("id, name, email, phone, guests, source, marketing_opt_in, ticket_code, checked_in, checked_in_at, created_at")
+        .select(
+          "id, name, email, phone, guests, source, marketing_opt_in, ticket_code, checked_in, checked_in_at, created_at, attending_day, referred_by, looking_forward, coupon_code"
+        )
         .eq("event_id", id)
         .order("created_at", { ascending: false })
         .order("id", { ascending: true })
@@ -108,20 +117,23 @@ export default async function RsvpsPage({
         {rsvps.length === 0 ? (
           <EmptyState title={all.length ? "No one matches" : "No RSVPs yet"} text={all.length ? "Try a different search or filter." : "Registrations will appear here as people sign up."} />
         ) : (
-          <Table head={["Guest", "Phone", "Plus-ones", "Ticket", "Registered", "At the door"]}>
+          <Table head={["Guest", "Phone", "Plus-ones", ...(multiDay ? ["Day"] : []), "Ticket", "Registered", "At the door"]}>
             {rsvps.map((r) => (
               <tr key={r.id} className="hover:bg-neutral-50">
                 <Td>
                   <span className="block font-medium text-neutral-900">{r.name || "—"}</span>
                   <span className="block text-xs text-neutral-500">
                     {r.email}
-                    {r.source ? ` · heard via ${r.source}` : ""}
+                    {r.source ? ` · heard via ${r.source}${r.referred_by ? ` (${r.referred_by})` : ""}` : ""}
                   </span>
+                  {r.looking_forward && <span className="mt-1 block max-w-sm text-xs italic text-neutral-500">“{r.looking_forward}”</span>}
                 </Td>
                 <Td className="whitespace-nowrap">{r.phone || "—"}</Td>
                 <Td className="tabular-nums">{r.guests ? `+${r.guests}` : "—"}</Td>
+                {multiDay && <Td className="whitespace-nowrap">{attendingDayLabel(range, r.attending_day) || "—"}</Td>}
                 <Td>
                   <span className="font-mono text-[13px] tracking-wide">{r.ticket_code}</span>
+                  {r.coupon_code && <span className="block font-mono text-[11px] text-neutral-500">Code {r.coupon_code}</span>}
                 </Td>
                 <Td className="whitespace-nowrap text-neutral-500">{formatDateTime(r.created_at)}</Td>
                 <Td>

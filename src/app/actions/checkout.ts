@@ -17,6 +17,7 @@ import {
 import { createOrderDoc, findOrderByReference, recordCouponUse, reducePrintStock } from "@/src/lib/orders";
 import { hasUsableAddress, loadListDoc, markItemsPurchased, type ListDoc } from "@/src/lib/sharedLists";
 import { sendGiftReceivedEmail, sendOrderReceiptEmail } from "@/src/lib/mailer";
+import { sendGiftMilestones } from "@/src/lib/listEmails";
 import { getMarketingSettings, syncCustomerToBrevo } from "@/src/lib/marketing";
 import { trackUrl } from "@/src/lib/orderStatus";
 import { markCartRecovered } from "@/src/lib/abandonedCarts";
@@ -343,6 +344,11 @@ export async function completeCheckout(input: CompleteInput) {
           giftMessage: gift?.message,
           deliverToOwner,
         });
+        try {
+          await sendGiftMilestones(listDoc.publicId);
+        } catch (err) {
+          console.error("Gift milestone email failed:", err);
+        }
       }
     }
 

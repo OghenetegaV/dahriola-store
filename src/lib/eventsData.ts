@@ -4,9 +4,10 @@ import "server-only";
 import { db, isSupabaseConfigured, unwrap } from "@/src/lib/supabase/admin";
 import { productsByIds } from "@/src/lib/catalog";
 import type { EventRecap, EventSummary, RecapImage, RecapVideoFile } from "@/src/lib/events";
+import { listApprovedEventReviews } from "@/src/lib/eventReviews";
 
 const SUMMARY = `_id:id, title, slug, tagline, startDate:start_date, endDate:end_date, venueName:venue_name,
-  venueAddress:venue_address, mapLink:map_link, flyerUrl:flyer_url, theme, rsvpOpen:rsvp_open, capacity, maxGuests:max_guests`;
+  venueAddress:venue_address, mapLink:map_link, flyerUrl:flyer_url, theme, rsvpOpen:rsvp_open, capacity, maxGuests:max_guests, rsvpDiscount:rsvp_discount`;
 
 const RECAP = `${SUMMARY}, description, recap, attendeeCode:attendee_code, gallery, videos, videoFiles:video_files,
   featuredProductIds:featured_product_ids, _updatedAt:updated_at`;
@@ -31,6 +32,7 @@ async function toRecap(row: RecapRow): Promise<EventRecap> {
     videos: Array.isArray(rest.videos) ? rest.videos.filter(Boolean) : [],
     videoFiles: Array.isArray(rest.videoFiles) ? rest.videoFiles.filter((v) => v?.url) : [],
     featuredProducts: products.map((p) => ({ _id: p._id, name: p.name, slug: p.slug, priceNGN: p.priceNGN, image: p.images[0] })),
+    reviews: await listApprovedEventReviews(rest._id),
   };
 }
 
@@ -90,9 +92,9 @@ export async function listEvents(): Promise<ListedEvent[]> {
   }));
 }
 
-/** Events that haven't started yet (for reminders). */
-export async function listUpcomingEvents(): Promise<EventSummary[]> {
-  return unwrap(await db().from("events").select(SUMMARY).gt("start_date", nowIso()), "Loading upcoming events") as EventSummary[];
+/** Events that haven't finished yet (for reminders, which follow each guest's chosen day). */
+export async function listRunningOrUpcomingEvents(): Promise<EventSummary[]> {
+  return unwrap(await db().from("events").select(SUMMARY).gt("end_date", nowIso()), "Loading upcoming events") as EventSummary[];
 }
 
 /** Finished events whose follow-up emails have been switched on. */

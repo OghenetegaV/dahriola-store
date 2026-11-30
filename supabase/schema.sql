@@ -297,6 +297,44 @@ create table if not exists public.browse_activity (
 );
 create index if not exists browse_activity_viewed_idx on public.browse_activity(last_viewed_at desc);
 
+-- ─────────────────────── Later additions ─────────────────────────────
+-- Columns added after the tables above were first created. "if not exists"
+-- keeps this safe to run again on a database that already has them.
+
+-- Events: % off for the personal code every guest gets when they RSVP (0 = none)
+alter table public.events add column if not exists rsvp_discount integer not null default 10
+  check (rsvp_discount between 0 and 90);
+
+-- RSVPs: which day they're coming, who told them, what they're looking forward to,
+-- and their personal discount code
+alter table public.rsvps add column if not exists attending_day    text;
+alter table public.rsvps add column if not exists referred_by      text;
+alter table public.rsvps add column if not exists looking_forward  text;
+alter table public.rsvps add column if not exists coupon_code      text;
+
+-- Shared lists: the "ready to share" email goes a day later, once; and the
+-- gift milestone emails (3 gifts, whole list bought) go once each
+alter table public.shared_lists add column if not exists share_email_sent_at   timestamptz;
+alter table public.shared_lists add column if not exists three_gifts_email_at  timestamptz;
+alter table public.shared_lists add column if not exists cleared_email_at      timestamptz;
+-- Lists made before this change already had their email straight away
+update public.shared_lists set share_email_sent_at = created_at
+ where share_email_sent_at is null and created_at < now() - interval '1 day';
+
+-- Event reviews: guests rate the event afterwards; shown on the recap page once approved
+create table if not exists public.event_reviews (
+  id         text primary key default public.new_id(),
+  event_id   text not null references public.events(id) on delete cascade,
+  rsvp_id    text references public.rsvps(id) on delete set null,
+  name       text not null,
+  rating     integer not null check (rating between 1 and 5),
+  comment    text not null,
+  approved   boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists event_reviews_event_idx on public.event_reviews(event_id, approved);
+create unique index if not exists event_reviews_rsvp_idx on public.event_reviews(rsvp_id) where rsvp_id is not null;
+
 -- ──────────────────────────── Dashboard ──────────────────────────────
 
 -- Who may sign in to /admin. A Supabase Auth account alone is not enough.
@@ -351,7 +389,7 @@ begin
   foreach t in array array[
     'categories','prints','products','product_prints','reviews','coupons','orders','events','rsvps',
     'shared_lists','marketing_settings','stock_alerts','marketing_log','marketing_opt_outs',
-    'abandoned_carts','browse_activity','admin_users']
+    'abandoned_carts','browse_activity','admin_users','event_reviews']
   loop
     execute format('alter table public.%I enable row level security', t);
   end loop;

@@ -452,7 +452,22 @@ type RsvpRecipient = {
   email: string;
   guests?: number;
   ticketCode: string;
+  /** Multi-day events: the day they chose, already formatted ("Saturday 19 December", "All days") */
+  attendingDay?: string;
+  /** Their personal RSVP discount code */
+  couponCode?: string;
+  discount?: number;
 };
+
+function rsvpCodeHtml(recipient: RsvpRecipient) {
+  if (!recipient.couponCode) return "";
+  return `
+      <div style="text-align:center;background:#F6F4EF;border:1px solid #e8e3d9;padding:16px;margin:20px 0 0;">
+        <p style="font-family:Arial,sans-serif;font-size:11px;letter-spacing:3px;color:#777;margin:0;">YOUR PERSONAL CODE</p>
+        <p style="font-family:Georgia,serif;font-size:24px;letter-spacing:4px;margin:8px 0 4px;">${escapeHtml(recipient.couponCode)}</p>
+        <p style="font-family:Arial,sans-serif;font-size:12px;color:#666;margin:0;">${recipient.discount ? `${Number(recipient.discount)}% off ` : ""}at the pop-up or on dahriola.com · just for you · one use</p>
+      </div>`;
+}
 
 // Wrapper shared by all event emails, in the main DAHRIOLA look.
 function eventEmailShell(event: EventSummary, inner: string) {
@@ -495,7 +510,9 @@ async function eventAttachments(event: EventSummary, recipient: RsvpRecipient) {
         <img src="${ticketQrUrl(recipient.ticketCode)}" alt="Ticket QR code" width="180" height="180" style="display:inline-block;" />
         <p style="font-family:Arial,sans-serif;font-size:22px;letter-spacing:4px;font-weight:bold;margin:10px 0 0;">${escapeHtml(recipient.ticketCode)}</p>
         <p style="font-family:Arial,sans-serif;font-size:12px;color:#777;margin:6px 0 0;">Show this at the door${recipient.guests ? ` &middot; admits you + ${Number(recipient.guests)}` : ""}</p>
-      </div>`,
+        ${recipient.attendingDay ? `<p style="font-family:Arial,sans-serif;font-size:13px;margin:10px 0 0;">Your day: <strong>${escapeHtml(recipient.attendingDay)}</strong></p>` : ""}
+      </div>
+      ${rsvpCodeHtml(recipient)}`,
     attachments: [
       {
         filename: "dahriola-event.ics",

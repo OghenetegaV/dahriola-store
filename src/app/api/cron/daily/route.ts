@@ -2,8 +2,8 @@
 // Each task is independent so one failure doesn't stop the others.
 import { NextResponse } from "next/server";
 import { COUNT, countRows, db, fetchAll, unwrap } from "@/src/lib/supabase/admin";
-import { EVENT_TZ } from "@/src/lib/events";
-import { listFollowUpEvents, listUpcomingEvents } from "@/src/lib/eventsData";
+import { EVENT_TZ, attendingDayLabel } from "@/src/lib/events";
+import { listFollowUpEvents, listRunningOrUpcomingEvents } from "@/src/lib/eventsData";
 import { sendEventReminder } from "@/src/app/actions/email";
 import { sendEventFollowUpEmail } from "@/src/lib/mailer";
 import { getMarketingSettings } from "@/src/lib/marketing";
@@ -11,6 +11,7 @@ import { Budget, runAnniversaries, runBackInStock, runBirthdays, runReviewReques
 import { runAbandonedCarts } from "@/src/lib/abandonedCarts";
 import { runBrowseSequences } from "@/src/lib/browseSequences";
 import { processOrderStatusUpdates } from "@/src/lib/orderStatus";
+import { sendListShareEmails } from "@/src/lib/listEmails";
 
 // Gmail allows ~500 emails a day (Brevo's free plan 300); leave room for
 // orders, RSVPs and gift emails. Anything over goes out on the next run.
@@ -31,47 +32,69 @@ function daysBetween(fromYmd: string, toYmd: string) {
   return Math.round((Date.parse(toYmd) - Date.parse(fromYmd)) / 86_400_000);
 }
 
-// "Two days to go" goes out two Lagos calendar days before the event,
-// "See you tomorrow" the day before — so the wording is always accurate.
+// "Two days to go" goes out two Lagos calendar days before the guest's day,
+// "See you tomorrow" the day before — so the wording is always accurate. The
+// guest's day is the one they picked for a multi-day event, otherwise the first day.
 async function sendEventReminders(now: Date) {
-  const events = await listUpcomingEvents();
+  const events = await listRunningOrUpcomingEvents();
+  const today = lagosDate(now);
 
   const summary: Record<string, { sent: number; failed: number }> = {};
 
   for (const event of events) {
-    const daysOut = daysBetween(lagosDate(now), lagosDate(new Date(event.startDate)));
-    const kind = daysOut === 2 ? "48h" : daysOut === 1 ? "24h" : null;
-    if (!kind) continue;
+    const firstDay = lagosDate(new Date(event.startDate));
+    // Nothing can be due until two days before the first day
+    if (daysBetween(today, firstDay) > 2) continue;
 
-    const sentField = kind === "48h" ? "reminder48_sent_at" : "reminder24_sent_at";
-    // Read the whole list first: rows drop out of this filter as they are marked sent
-    const rsvps = await fetchAll<{ _id: string; name: string; email: string; guests?: number; ticketCode: string }>(
-      (from, to) =>
-        db()
-          .from("rsvps")
-          .select("_id:id, name, email, guests, ticketCode:ticket_code")
-          .eq("event_id", event._id)
-          .is(sentField, null)
-          .not("email", "is", null)
-          .order("id", { ascending: true })
-          .range(from, to),
-      "Loading RSVPs for reminders"
-    );
+    for (const kind of ["48h", "24h"] as const) {
+      const daysOut = kind === "48h" ? 2 : 1;
+      const sentField = kind === "48h" ? "reminder48_sent_at" : "reminder24_sent_at";
+      // Read the whole list first: rows drop out of this filter as they are marked sent
+      const rows = await fetchAll<{
+        _id: string;
+        name: string;
+        email: string;
+        guests?: number;
+        ticketCode: string;
+        attendingDay?: string | null;
+        couponCode?: string | null;
+      }>(
+        (from, to) =>
+          db()
+            .from("rsvps")
+            .select("_id:id, name, email, guests, ticketCode:ticket_code, attendingDay:attending_day, couponCode:coupon_code")
+            .eq("event_id", event._id)
+            .is(sentField, null)
+            .not("email", "is", null)
+            .order("id", { ascending: true })
+            .range(from, to),
+        "Loading RSVPs for reminders"
+      );
+      const due = rows.filter((r) => {
+        const day = r.attendingDay && r.attendingDay !== "all" ? r.attendingDay : firstDay;
+        return daysBetween(today, day) === daysOut;
+      });
+      if (!due.length) continue;
 
-    const stats = { sent: 0, failed: 0 };
-    for (const rsvp of rsvps) {
-      const res = await sendEventReminder(event, rsvp, kind);
-      if (res.success) {
-        unwrap(
-          await db().from("rsvps").update({ [sentField]: new Date().toISOString() }).eq("id", rsvp._id),
-          "Recording the reminder"
+      const stats = { sent: 0, failed: 0 };
+      for (const r of due) {
+        const res = await sendEventReminder(
+          event,
+          { ...r, attendingDay: attendingDayLabel(event, r.attendingDay), couponCode: r.couponCode || undefined, discount: event.rsvpDiscount || 0 },
+          kind
         );
-        stats.sent++;
-      } else {
-        stats.failed++;
+        if (res.success) {
+          unwrap(
+            await db().from("rsvps").update({ [sentField]: new Date().toISOString() }).eq("id", r._id),
+            "Recording the reminder"
+          );
+          stats.sent++;
+        } else {
+          stats.failed++;
+        }
       }
+      summary[`${event.title} (${kind})`] = stats;
     }
-    summary[`${event.title} (${kind})`] = stats;
   }
 
   return summary;
@@ -156,6 +179,14 @@ export async function GET(req: Request) {
   } catch (error: any) {
     console.error("Cron: event follow-ups failed:", error?.message || error);
     results.eventFollowUps = { error: error?.message || "failed" };
+  }
+
+  // Wishlist/cart "ready to share" emails, a day after the link was made
+  try {
+    results.listShareEmails = await sendListShareEmails(new Budget(100, deadline));
+  } catch (error) {
+    console.error("Cron: list share emails failed:", error);
+    results.listShareEmails = { error: error instanceof Error ? error.message : "failed" };
   }
 
   // Marketing automations share one allowance

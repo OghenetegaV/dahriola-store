@@ -111,7 +111,16 @@ export async function runBirthdays(settings: MarketingSettings, budget: Budget) 
       <p>Happy birthday month from all of us at DAHRIOLA! 🎉 To celebrate you, here's <strong>${settings.birthdayDiscount}% off</strong> anything you love.</p>
       ${codeBoxHtml(code, `Your personal code · valid for ${settings.codeValidDays} days · one use`)}
       ${buttonHtml(wishlist.length ? `${SITE_URL}/wishlist` : `${SITE_URL}/category/all`, wishlist.length ? "Treat yourself" : "Shop now")}
-      ${productCardsHtml(picks, wishlist.length ? "STILL ON YOUR WISHLIST" : "NEW IN")}`;
+      ${productCardsHtml(picks, wishlist.length ? "STILL ON YOUR WISHLIST" : "NEW IN")}
+      <div style="margin:28px 0 0;padding:16px 18px;background:#F6F4EF;border:1px solid #e8e3d9;text-align:center;">
+        <p style="margin:0;font-family:Georgia,serif;font-size:17px;">Drop a hint 🎁</p>
+        <p style="margin:6px 0 0;font-size:13px;line-height:1.6;color:#555;">${
+          wishlist.length
+            ? "Share your wishlist with friends and family, so they know exactly what to get you this birthday."
+            : "Save the pieces you love to a wishlist, then send the link to friends and family, so they know exactly what to get you."
+        }</p>
+        <p style="margin:10px 0 0;font-size:13px;"><a href="${SITE_URL}/wishlist" style="color:#1a1a1a;">${wishlist.length ? "Share my wishlist →" : "Start my wishlist →"}</a></p>
+      </div>`;
     const res = await sendMarketingEmail({
       to: email,
       name,

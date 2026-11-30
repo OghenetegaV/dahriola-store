@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { submitRsvp } from "@/src/app/actions/rsvp";
 import { trackRsvp } from "@/src/lib/analytics";
 import { setIdentity } from "@/src/lib/identityClient";
-import { type EventSummary, buildIcs, googleCalendarUrl } from "@/src/lib/events";
+import { type EventSummary, buildIcs, eventDays, googleCalendarUrl, ordinal } from "@/src/lib/events";
 
 const label = "block text-[9px] uppercase tracking-widest text-neutral-400 font-bold ml-1 mb-1.5";
 const input =
@@ -15,17 +15,21 @@ const input =
 
 export default function RsvpForm({ event }: { event: EventSummary }) {
   const maxGuests = Math.max(0, event.maxGuests ?? 1);
+  const days = eventDays(event);
   const [form, setForm] = useState({
     name: "",
     email: "",
     phone: "",
     guests: 0,
+    attendingDay: "",
     source: "",
+    referredBy: "",
+    lookingForward: "",
     marketingOptIn: true,
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<{ ticketCode: string; alreadyRegistered?: boolean } | null>(null);
+  const [result, setResult] = useState<{ ticketCode: string; couponCode?: string; discount?: number; alreadyRegistered?: boolean } | null>(null);
 
   const update = (field: keyof typeof form, value: string | number | boolean) =>
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -34,13 +38,21 @@ export default function RsvpForm({ event }: { event: EventSummary }) {
     e.preventDefault();
     if (loading) return;
     setError("");
+    if (days.length > 1 && !form.attendingDay) {
+      setError("Pick the day you're pulling up, so we can get ready for you.");
+      return;
+    }
+    if (form.source === "A friend" && !form.referredBy.trim()) {
+      setError("Tell us which friend put you on, so we can thank them properly.");
+      return;
+    }
     setLoading(true);
     try {
       const res = await submitRsvp({ eventId: event._id, ...form });
       if (res.success) {
         // They're coming: stop the event pop-up from asking again on this browser
         silencePopup(eventPopupKey(event._id));
-        setResult({ ticketCode: res.ticketCode, alreadyRegistered: res.alreadyRegistered });
+        setResult({ ticketCode: res.ticketCode, couponCode: res.couponCode, discount: res.discount, alreadyRegistered: res.alreadyRegistered });
         if (!res.alreadyRegistered) trackRsvp(event.title, form.guests);
         setIdentity(res.did);
       } else {
@@ -91,6 +103,16 @@ export default function RsvpForm({ event }: { event: EventSummary }) {
           <p className="mt-2 font-display text-3xl tracking-[0.18em] text-black">{result.ticketCode}</p>
         </div>
 
+        {result.couponCode && (
+          <div className="mx-auto mt-4 max-w-xs rounded-2xl border border-dashed border-brand-beryl/50 bg-[#F6F4EF] px-6 py-5">
+            <p className="text-[9px] uppercase tracking-widest text-neutral-500 font-bold">Your personal code</p>
+            <p className="mt-2 font-display text-2xl tracking-[0.14em] text-black">{result.couponCode}</p>
+            <p className="mt-2 text-[12px] leading-5 text-neutral-500">
+              {result.discount ? `${result.discount}% off ` : ""}at the pop-up or on dahriola.com. Just for you, one use.
+            </p>
+          </div>
+        )}
+
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <a
             href={googleCalendarUrl(event)}
@@ -130,6 +152,35 @@ export default function RsvpForm({ event }: { event: EventSummary }) {
         <input id="rsvp-email" required type="email" value={form.email} onChange={(e) => update("email", e.target.value)} className={input} placeholder="Your ticket will be sent here" />
       </div>
 
+      {days.length > 1 && (
+        <fieldset>
+          <legend className={label}>Which day are you pulling up?</legend>
+          <div className={`grid gap-2 ${days.length === 2 ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4"}`}>
+            {[
+              ...days.map((d) => ({ value: d.value, top: d.weekday.slice(0, 3), main: ordinal(d.day), bottom: d.month.slice(0, 3) })),
+              { value: "all", top: days.length === 2 ? "Both" : "All", main: "days", bottom: `${ordinal(days[0].day)}–${ordinal(days[days.length - 1].day)}` },
+            ].map((opt) => {
+              const picked = form.attendingDay === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={picked}
+                  onClick={() => update("attendingDay", opt.value)}
+                  className={`rounded-xl border px-2 py-3 text-center transition ${
+                    picked ? "border-black bg-black text-white" : "border-transparent bg-neutral-50 text-neutral-900 hover:border-neutral-300"
+                  }`}
+                >
+                  <span className={`block text-[9px] font-bold uppercase tracking-widest ${picked ? "text-white/60" : "text-neutral-400"}`}>{opt.top}</span>
+                  <span className="mt-0.5 block font-display text-2xl leading-tight">{opt.main}</span>
+                  <span className={`block text-[10px] uppercase tracking-wider ${picked ? "text-white/60" : "text-neutral-400"}`}>{opt.bottom}</span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
+
       <div className={`grid grid-cols-1 gap-5 ${maxGuests > 0 ? "md:grid-cols-2" : ""}`}>
         {maxGuests > 0 && (
           <div>
@@ -162,6 +213,34 @@ export default function RsvpForm({ event }: { event: EventSummary }) {
             ))}
           </select>
         </div>
+      </div>
+
+      {form.source === "A friend" && (
+        <div>
+          <label htmlFor="rsvp-friend" className={label}>Which friend put you on? 👀</label>
+          <input
+            id="rsvp-friend"
+            required
+            value={form.referredBy}
+            onChange={(e) => update("referredBy", e.target.value)}
+            className={input}
+            placeholder="Drop their name, they deserve their flowers"
+            maxLength={120}
+          />
+        </div>
+      )}
+
+      <div>
+        <label htmlFor="rsvp-looking" className={label}>What are you looking forward to?</label>
+        <textarea
+          id="rsvp-looking"
+          rows={3}
+          value={form.lookingForward}
+          onChange={(e) => update("lookingForward", e.target.value)}
+          className={`${input} resize-none`}
+          placeholder="Optional, e.g. the new collection, meeting the team, the vibes"
+          maxLength={600}
+        />
       </div>
 
       <label className="flex cursor-pointer items-start gap-3 pt-1 text-[13px] leading-5 text-neutral-500">

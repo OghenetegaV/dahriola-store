@@ -4,7 +4,7 @@
 import { db, unwrap } from "@/src/lib/supabase/admin";
 import { productsByIds } from "@/src/lib/catalog";
 import { imageUrl } from "@/src/lib/images";
-import { safeEqual, sha256 } from "@/src/lib/signing";
+import { hmac, safeEqual, sha256 } from "@/src/lib/signing";
 
 export type ListAddress = {
   name?: string;
@@ -137,9 +137,19 @@ export async function getPublicList(
   };
 }
 
-/** True when `editToken` is this list's private manage token. */
-export function isOwnerToken(doc: ListDoc | null, editToken?: string) {
-  return !!(doc?.editTokenHash && editToken && safeEqual(doc.editTokenHash, sha256(editToken)));
+/**
+ * A manage token for the owner's email. The token made when the list is
+ * created is only stored hashed, so emails sent later carry this signed one.
+ */
+export function emailManageToken(listId: string) {
+  return `m${hmac(`list-manage|${listId}`).slice(0, 40)}`;
+}
+
+/** True when `editToken` is this list's private manage token (from the browser or from an email). */
+export function isOwnerToken(doc: ListDoc | null, editToken?: string): doc is ListDoc {
+  if (!doc || !editToken) return false;
+  if (doc.editTokenHash && safeEqual(doc.editTokenHash, sha256(editToken))) return true;
+  return safeEqual(emailManageToken(doc._id), editToken);
 }
 
 export async function markItemsPurchased(doc: ListDoc, itemKeys: string[], buyerName: string, reference: string) {

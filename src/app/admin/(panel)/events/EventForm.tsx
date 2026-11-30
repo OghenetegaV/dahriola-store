@@ -233,6 +233,12 @@ export default function EventForm({
             <Field label="Plus-ones allowed per person">
               <Input type="number" min={0} max={10} inputMode="numeric" value={form.maxGuests ?? ""} onChange={(e) => set({ maxGuests: e.target.value })} />
             </Field>
+            <Field
+              label="RSVP discount (% off)"
+              hint="Everyone who registers gets their own one-use code for this much off, in their confirmation email. It works until 30 days after the event. Set 0 for no codes."
+            >
+              <Input type="number" min={0} max={90} inputMode="numeric" value={form.rsvpDiscount ?? ""} onChange={(e) => set({ rsvpDiscount: e.target.value })} />
+            </Field>
           </div>
         </Card>
 

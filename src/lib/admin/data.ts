@@ -79,12 +79,13 @@ export const isLowStock = (p: PrintRow) => p.is_active && p.stock_quantity <= p.
 /** Little numbers shown next to the menu items. */
 export async function getNavCounts() {
   try {
-    const [orders, reviews, prints] = await Promise.all([
+    const [orders, reviews, eventReviews, prints] = await Promise.all([
       countRows(db().from("orders").select("*", COUNT).in("status", OPEN_STATUSES)),
       countRows(db().from("reviews").select("*", COUNT).eq("approved", false)),
+      countRows(db().from("event_reviews").select("*", COUNT).eq("approved", false)).catch(() => 0),
       listPrints(),
     ]);
-    return { orders, reviews, lowStock: prints.filter(isLowStock).length };
+    return { orders, reviews: reviews + eventReviews, lowStock: prints.filter(isLowStock).length };
   } catch (err) {
     console.error("Dashboard counts failed:", err);
     return {};

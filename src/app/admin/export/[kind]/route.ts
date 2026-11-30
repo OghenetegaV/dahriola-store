@@ -1,7 +1,8 @@
 // Spreadsheet downloads (CSV, opens in Excel / Google Sheets / Numbers).
 import { NextResponse } from "next/server";
 import { getAdmin } from "@/src/lib/admin/auth";
-import { db, fetchAll } from "@/src/lib/supabase/admin";
+import { db, fetchAll, unwrap } from "@/src/lib/supabase/admin";
+import { attendingDayLabel } from "@/src/lib/events";
 import { canEmail, listCustomers } from "@/src/lib/admin/customers";
 import { effectiveStatus, type OrderRow } from "@/src/lib/admin/data";
 import { formatDateTime, toCsv } from "@/src/lib/admin/format";
@@ -89,16 +90,31 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
       checked_in: boolean;
       checked_in_at: string | null;
       created_at: string;
+      attending_day: string | null;
+      referred_by: string | null;
+      looking_forward: string | null;
+      coupon_code: string | null;
     }>(
       (from, to) =>
         db().from("rsvps").select("*").eq("event_id", eventId).order("created_at", { ascending: true }).order("id", { ascending: true }).range(from, to),
       "Loading RSVPs"
     );
+    const range = unwrap(
+      await db().from("events").select("startDate:start_date, endDate:end_date").eq("id", eventId).maybeSingle(),
+      "Loading the event"
+    ) as { startDate: string; endDate: string } | null;
     return file(
       "rsvps",
       toCsv(
-        ["Name", "Email", "Phone", "Plus-ones", "How they heard", "Agreed to emails", "Ticket code", "Checked in", "Checked in at", "Registered"],
-        rsvps.map((r) => [r.name, r.email, r.phone, r.guests, r.source, yesNo(r.marketing_opt_in), r.ticket_code, yesNo(r.checked_in), r.checked_in_at ? formatDateTime(r.checked_in_at) : "", formatDateTime(r.created_at)])
+        [
+          "Name", "Email", "Phone", "Plus-ones", "Day", "How they heard", "Friend who told them", "Looking forward to",
+          "Discount code", "Agreed to emails", "Ticket code", "Checked in", "Checked in at", "Registered",
+        ],
+        rsvps.map((r) => [
+          r.name, r.email, r.phone, r.guests, range ? attendingDayLabel(range, r.attending_day) : r.attending_day, r.source, r.referred_by,
+          r.looking_forward, r.coupon_code, yesNo(r.marketing_opt_in), r.ticket_code, yesNo(r.checked_in),
+          r.checked_in_at ? formatDateTime(r.checked_in_at) : "", formatDateTime(r.created_at),
+        ])
       )
     );
   }

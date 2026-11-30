@@ -18,6 +18,8 @@ export type EventSummary = {
   rsvpOpen?: boolean;
   capacity?: number | null;
   maxGuests?: number | null;
+  /** % off for the personal code each guest gets when they RSVP (0 = no code) */
+  rsvpDiscount?: number | null;
 };
 
 // Events are loaded by src/lib/eventsData.ts (server only).
@@ -94,6 +96,36 @@ export function formatEventDateRange(event: EventRange, opts: { year?: boolean; 
     return `${wd(a)}${a.day} ${a.month} – ${wd(b)}${b.day} ${b.month}${y(b)}`;
   }
   return `${wd(a)}${a.day} ${a.month} ${a.year} – ${wd(b)}${b.day} ${b.month} ${b.year}`;
+}
+
+/** Each day a multi-day event runs, e.g. { value: "2026-12-19", label: "Saturday 19 December" }. */
+export function eventDays(event: EventRange) {
+  const count = eventDayCount(event);
+  return Array.from({ length: count }, (_, i) => {
+    const iso = new Date(new Date(event.startDate).getTime() + i * DAY_MS).toISOString();
+    const p = lagosParts(iso);
+    return {
+      value: new Date(iso).toLocaleDateString("en-CA", { timeZone: EVENT_TZ }),
+      label: `${p.weekday} ${p.day} ${p.month}`,
+      weekday: p.weekday,
+      day: Number(p.day),
+      month: p.month,
+    };
+  });
+}
+
+/** 1 → "1st", 19 → "19th", 22 → "22nd" */
+export function ordinal(n: number) {
+  const tens = n % 100;
+  const suffix = tens >= 11 && tens <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th";
+  return `${n}${suffix}`;
+}
+
+/** Label for an RSVP's chosen day ("all" = every day). */
+export function attendingDayLabel(event: EventRange, value?: string | null) {
+  if (!value) return "";
+  if (value === "all") return "All days";
+  return eventDays(event).find((d) => d.value === value)?.label || value;
 }
 
 /** "10:00 am – 8:00 pm daily" (no "daily" for one-day events). */
@@ -184,7 +216,11 @@ export type EventRecap = EventSummary & {
   videoFiles: RecapVideoFile[];
   featuredProducts: RecapProduct[];
   attendeeCode?: string;
+  /** Approved guest reviews (first names only) */
+  reviews?: EventReviewPublic[];
 };
+
+export type EventReviewPublic = { _id: string; name: string; rating: number; comment: string; createdAt: string };
 
 export function isEventPast(event: Pick<EventSummary, "endDate">, now = new Date()) {
   return new Date(event.endDate) < now;

@@ -19,6 +19,7 @@ import { getCategories, getNavProducts } from "@/src/app/actions/catalog";
 import { useStore } from "@/src/store/useStore";
 import CartDrawer from "./CartDrawer";
 import ProductSearch from "./ProductSearch";
+import { openNewsletterPopup } from "./NewsletterPopup";
 import { getWishlist } from "@/src/lib/wishlist";
 import { type EventSummary, formatEventDateRange } from "@/src/lib/events";
 import { imageUrl } from "@/src/lib/images";
@@ -65,6 +66,7 @@ export default function Navbar({ event }: { event?: EventSummary | null }) {
   const [wishlistCount, setWishlistCount] = useState(0);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [products, setProducts] = useState<any[]>([]);
+  const [newsletterEmail, setNewsletterEmail] = useState("");
 
   const { cart, currency, setCurrency } = useStore();
 
@@ -490,6 +492,35 @@ export default function Navbar({ event }: { event?: EventSummary | null }) {
               Events
             </Link>
           </nav>
+
+          {/* Newsletter: opens the sign-up pop-up with the email filled in */}
+          <form
+            className="mt-12 rounded-2xl bg-[#F6F4EF] p-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setIsOpen(false);
+              openNewsletterPopup(newsletterEmail.trim());
+              setNewsletterEmail("");
+            }}
+          >
+            <p className="font-display text-xl tracking-tight text-neutral-900">Join the family</p>
+            <p className="mt-1 text-[11px] leading-5 text-neutral-500">
+              10% off your first order, early access and a birthday treat.
+            </p>
+            <div className="mt-4 flex items-center gap-2 border-b border-neutral-300 pb-2">
+              <input
+                type="email"
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
+                placeholder="Your email"
+                aria-label="Email for the newsletter"
+                className="min-w-0 flex-1 bg-transparent text-[13px] text-neutral-900 outline-none placeholder:text-neutral-400"
+              />
+              <button type="submit" aria-label="Join the newsletter" className="text-brand-beryl">
+                <ArrowRight size={18} />
+              </button>
+            </div>
+          </form>
 
           <div className="mt-auto pt-10 border-t border-neutral-50 flex items-center justify-between">
             <div className="flex gap-4 flex-wrap">
