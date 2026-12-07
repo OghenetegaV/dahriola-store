@@ -213,7 +213,7 @@ export default function WishlistPage() {
                   >
                     <option value="">Fit</option>
                     <option>Female</option>
-                    <option>Male</option>
+                    {!cat.includes("skirt") && <option>Male</option>}
                   </select>
                   {prints.length > 0 && (
                     <select

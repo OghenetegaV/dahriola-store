@@ -52,8 +52,14 @@ function getNeedsLength(product: any): boolean {
   return getCategorySlug(product) !== "jackets";
 }
 
+// Skirts come in a female fit only
+function getGenderOptions(product: any): string[] {
+  return getCategorySlug(product) === "skirts" ? ["Female"] : ["Female", "Male"];
+}
+
 export default function ProductPageClient({ product, backInStock = false }: { product: any; backInStock?: boolean }) {
   const isDress = getIsDress(product);
+  const genderOptions = getGenderOptions(product);
   const needsLength = getNeedsLength(product);
   const sizes = isDress ? DRESS_SIZES : DEFAULT_SIZES;
 
@@ -306,7 +312,7 @@ export default function ProductPageClient({ product, backInStock = false }: { pr
           tailor the fit correctly.
         </p>
         <div className="flex flex-wrap gap-2">
-          {["Female", "Male"].map((opt) => (
+          {genderOptions.map((opt) => (
             <button
               key={opt}
               type="button"
