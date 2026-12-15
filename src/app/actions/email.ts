@@ -184,7 +184,7 @@ export async function sendOrderNotification(orderData: {
 
           <!-- Header -->
           <div style="background:#3f5040;padding:26px 32px;">
-            <div style="font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#c9d3c4;">Dahriola</div>
+            <div style="font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#c9d3c4;">DAHRIOLA.</div>
             <div style="font-size:22px;color:#ffffff;font-weight:700;margin-top:6px;">New Order Received</div>
             <div style="font-size:13px;color:#c9d3c4;margin-top:6px;">
               ${escapeHtml(orderData.orderNumber)} &nbsp;·&nbsp; ${escapeHtml(orderDateStr)}
@@ -409,11 +409,11 @@ export async function sendNewsletterWelcome({
       tag: "newsletter-welcome",
       to: email,
       toName: name || undefined,
-      subject: "Welcome to Dahriola — your 10% off code",
+      subject: "Welcome to DAHRIOLA. — your 10% off code",
       html: `
         <div style="font-family: Arial, sans-serif; color: #111; max-width: 520px; margin: 0 auto;">
           <h2 style="margin-bottom: 8px;">Welcome${firstName ? `, ${escapeHtml(firstName)}` : ""}</h2>
-          <p>Thank you for joining the Dahriola family. Here is 10% off your first order:</p>
+          <p>Thank you for joining the DAHRIOLA. family. Here is 10% off your first order:</p>
 
           <div style="border: 1px solid #111; padding: 20px; text-align: center; margin: 24px 0;">
             <span style="font-size: 28px; font-weight: bold; letter-spacing: 4px;">${escapeHtml(code)}</span>
@@ -472,7 +472,7 @@ function rsvpCodeHtml(recipient: RsvpRecipient) {
 // Wrapper shared by all event emails, in the main DAHRIOLA look.
 function eventEmailShell(event: EventSummary, inner: string) {
   const accent = "#111111";
-  const band = `<div style="background:#111;color:#fff;text-align:center;padding:12px 0;font-size:12px;letter-spacing:6px;">DAHRIOLA</div>`;
+  const band = `<div style="background:#111;color:#fff;text-align:center;padding:12px 0;font-size:12px;letter-spacing:6px;">DAHRIOLA.</div>`;
 
   return `
     <div style="background:#F6F4EF;padding:24px 0;">

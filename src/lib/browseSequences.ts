@@ -123,7 +123,7 @@ async function buildStep(step: number, doc: Doc, settings: MarketingSettings) {
       body: `${hi}
         <p><strong>${esc(top.name)}</strong> is made to be lived in. Dress it up for an occasion or keep it easy for the weekend.</p>
         ${gallery.length ? productCardsHtml(gallery) : ""}
-        ${review?.comment ? `<blockquote style="margin:22px 0;padding:14px 18px;background:#F6F4EF;border-left:3px solid #778472;font-family:Georgia,serif;font-style:italic;">“${esc(review.comment.slice(0, 260))}”<br><span style="font-style:normal;font-size:12px;color:#8a8170;">— ${esc(review.name || "A DAHRIOLA customer")}${review.rating ? ` · ${"★".repeat(Math.min(5, Math.round(review.rating)))}` : ""}</span></blockquote>` : ""}
+        ${review?.comment ? `<blockquote style="margin:22px 0;padding:14px 18px;background:#F6F4EF;border-left:3px solid #778472;font-family:Georgia,serif;font-style:italic;">“${esc(review.comment.slice(0, 260))}”<br><span style="font-style:normal;font-size:12px;color:#8a8170;">— ${esc(review.name || "A DAHRIOLA. customer")}${review.rating ? ` · ${"★".repeat(Math.min(5, Math.round(review.rating)))}` : ""}</span></blockquote>` : ""}
         ${buttonHtml(productUrl(top), "Shop the piece")}`,
     };
   }
@@ -144,10 +144,10 @@ async function buildStep(step: number, doc: Doc, settings: MarketingSettings) {
 
   if (step === 3) {
     return {
-      subject: "The story behind every DAHRIOLA piece",
-      title: "The craft behind DAHRIOLA",
+      subject: "The story behind every DAHRIOLA. piece",
+      title: "The craft behind DAHRIOLA.",
       body: `${hi}
-        <p>DAHRIOLA is a Nigerian contemporary African fashion brand, built on the idea that clothing should feel natural, expressive and comfortable, without forcing anyone into unrealistic standards of style or body type.</p>
+        <p>DAHRIOLA. is a Nigerian contemporary African fashion brand, built on the idea that clothing should feel natural, expressive and comfortable, without forcing anyone into unrealistic standards of style or body type.</p>
         <p>Every piece is made to order, with your height and fit in mind, in prints chosen with care. And if you have something specific in mind, our bespoke service makes it just for you.</p>
         ${buttonHtml(`${SITE_URL}/our-story`, "Read our story")}
         <p style="text-align:center;margin:0;"><a href="${SITE_URL}/bespoke" style="color:#1a1a1a;font-size:13px;">Or start a bespoke piece →</a></p>
@@ -167,7 +167,7 @@ async function buildStep(step: number, doc: Doc, settings: MarketingSettings) {
     title: "New in, picked for you",
     code,
     body: `${hi}
-      <p>Here's what's new at DAHRIOLA, chosen around the pieces you've loved.</p>
+      <p>Here's what's new at DAHRIOLA. Chosen around the pieces you've loved.</p>
       ${productCardsHtml(fresh)}
       ${code ? codeBoxHtml(code, `${settings.browseDiscount}% off your order · valid for 14 days · one use`) : ""}
       ${buttonHtml(`${SITE_URL}/category/all`, code ? "Use my code" : "Shop new arrivals")}`,
@@ -260,7 +260,7 @@ export async function runBrowseSequences(settings: MarketingSettings, budget: Bu
         body: content.body,
         email,
         image: "image" in content ? content.image : undefined,
-        reason: "You're receiving this because you're on the DAHRIOLA list and allowed personalised emails on our website.",
+        reason: "You're receiving this because you're on the DAHRIOLA. list and allowed personalised emails on our website.",
       }),
       kind: `browse-${step + 1}-${["viewed", "how-to-wear", "also-love", "brand-story", "new-in"][step]}`,
       key: `${doc._id}-${startedDay}-${step}`,

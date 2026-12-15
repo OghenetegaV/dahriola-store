@@ -64,7 +64,7 @@ async function viaBrevo(opts: DeliverOptions, html: string): Promise<{ ok: boole
       method: "POST",
       headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({
-        sender: { email: sender, name: opts.fromName || "DAHRIOLA" },
+        sender: { email: sender, name: opts.fromName || "DAHRIOLA." },
         to: [{ email: opts.to, ...(opts.toName ? { name: opts.toName } : {}) }],
         ...(replyTo ? { replyTo: { email: replyTo } } : {}),
         subject: opts.subject,
@@ -90,7 +90,7 @@ async function viaGmail(opts: DeliverOptions, html: string): Promise<{ ok: boole
   try {
     const transporter = nodemailer.createTransport({ service: "gmail", auth: { user, pass } });
     await transporter.sendMail({
-      from: `"${opts.fromName || "DAHRIOLA"}" <${user}>`,
+      from: `"${opts.fromName || "DAHRIOLA."}" <${user}>`,
       to: opts.toName ? `"${opts.toName.replace(/"/g, "")}" <${opts.to}>` : opts.to,
       replyTo: opts.replyTo || process.env.BREVO_REPLY_TO || undefined,
       subject: opts.subject,

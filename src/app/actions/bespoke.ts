@@ -98,7 +98,7 @@ export async function sendBespokeEnquiry(
         <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
 
           <div style="background:#111;padding:26px 32px;">
-            <div style="font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#bbb;">Dahriola</div>
+            <div style="font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#bbb;">DAHRIOLA.</div>
             <div style="font-size:22px;color:#ffffff;font-weight:700;margin-top:6px;">New Bespoke Enquiry</div>
             <div style="font-size:13px;color:#bbb;margin-top:6px;">${escapeHtml(now)}</div>
           </div>

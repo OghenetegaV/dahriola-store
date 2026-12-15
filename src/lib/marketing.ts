@@ -191,7 +191,7 @@ export function marketingShell(opts: { title: string; body: string; email: strin
   return `<!doctype html><html><body style="margin:0;background:#f6f4ef;font-family:Helvetica,Arial,sans-serif;color:#1a1a1a;">
   <table width="100%" cellpadding="0" cellspacing="0" style="padding:28px 12px;"><tr><td align="center">
     <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fff;border:1px solid #e8e3d9;">
-      <tr><td style="padding:22px 32px 0;text-align:center;font-size:11px;letter-spacing:5px;color:#8a8170;">DAHRIOLA</td></tr>
+      <tr><td style="padding:22px 32px 0;text-align:center;font-size:11px;letter-spacing:5px;color:#8a8170;">DAHRIOLA.</td></tr>
       ${opts.image ? `<tr><td style="padding-top:18px;"><img src="${esc(imageUrl(opts.image, { width: 1120, height: 640 }))}" width="560" alt="" style="display:block;width:100%;height:auto;border:0;"></td></tr>` : ""}
       <tr><td style="padding:26px 32px 8px;">
         <h1 style="font-family:Georgia,serif;font-weight:normal;font-size:26px;margin:0 0 16px;text-align:center;">${esc(opts.title)}</h1>
