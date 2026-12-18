@@ -52,6 +52,15 @@ export function addUtm(html: string, campaign: string, visitorId?: string) {
   });
 }
 
+/**
+ * The brand is always written "DAHRIOLA." (with the full stop). Applied to every
+ * email on the way out, so text from the dashboard (event titles, etc.) follows
+ * it too. Links and addresses (dahriola.com, @dahriola) are left alone.
+ */
+export function brandStop(text: string) {
+  return text.replace(/(?<![\w./@-])(?:DAHRIOLA|Dahriola)(?![\w.-])/g, "DAHRIOLA.");
+}
+
 const toBase64 = (c: Buffer | string) => (Buffer.isBuffer(c) ? c.toString("base64") : c);
 
 async function viaBrevo(opts: DeliverOptions, html: string): Promise<{ ok: boolean; error?: string }> {
@@ -107,8 +116,14 @@ async function viaGmail(opts: DeliverOptions, html: string): Promise<{ ok: boole
   }
 }
 
-export async function deliverEmail(opts: DeliverOptions): Promise<DeliverResult> {
-  if (!opts.to) return { ok: false, via: "none", error: "No recipient" };
+export async function deliverEmail(input: DeliverOptions): Promise<DeliverResult> {
+  if (!input.to) return { ok: false, via: "none", error: "No recipient" };
+  const opts: DeliverOptions = {
+    ...input,
+    subject: brandStop(input.subject),
+    html: brandStop(input.html),
+    fromName: brandStop(input.fromName || "DAHRIOLA."),
+  };
   const html = opts.noUtm ? opts.html : addUtm(opts.html, opts.tag, identityToken(opts.to));
 
   const brevo = await viaBrevo(opts, html);
