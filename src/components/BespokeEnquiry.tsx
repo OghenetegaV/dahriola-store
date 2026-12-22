@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Send, MapPin, Globe, CheckCircle2, X, PhoneCall, Upload, Image as ImageIcon } from "lucide-react";
+import { Send, MapPin, Globe, CheckCircle2, X, MessageCircle, Upload, Image as ImageIcon } from "lucide-react";
 
 // The Library Imports
 import 'react-phone-number-input/style.css';
@@ -130,9 +130,10 @@ export default function BespokeEnquiry() {
               </p>
               <div className="bg-neutral-50 rounded-2xl p-6 border border-neutral-100">
                 <p className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold mb-3">Urgent Orders?</p>
-                <a href="tel:+2347065364401" className="flex items-center justify-center gap-3 text-neutral-900 font-bold transition-transform hover:scale-105">
-                  <PhoneCall size={18} /> Call the Designer
+                <a href="https://wa.me/2347069996877" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-3 text-neutral-900 font-bold transition-transform hover:scale-105">
+                  <MessageCircle size={18} /> WhatsApp the Designer
                 </a>
+                <p className="mt-2 text-[11px] text-neutral-400">+234 706 999 6877 · WhatsApp only</p>
               </div>
             </motion.div>
           </motion.div>
