@@ -58,7 +58,13 @@ export default function EventReviews({
   return (
     <section id="review" className="relative scroll-mt-24 pb-24">
       <div className="relative z-10 mx-auto max-w-6xl px-6">
-        <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+        <div
+          className={
+            reviews.length > 0
+              ? "flex flex-col gap-2 md:flex-row md:items-end md:justify-between"
+              : "flex flex-col items-center gap-2 text-center"
+          }
+        >
           <div>
             <span className="text-[10px] uppercase tracking-[0.45em] text-brand-beryl">From our guests</span>
             <h2 className="mt-3 font-display text-3xl md:text-5xl">How was it?</h2>
@@ -71,7 +77,8 @@ export default function EventReviews({
           )}
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-5">
+        {/* No reviews yet: just the form, centred like the rest of the page */}
+        <div className={reviews.length > 0 ? "mt-8 grid gap-6 lg:grid-cols-5" : "mx-auto mt-8 max-w-xl"}>
           {reviews.length > 0 && (
             <ul className="space-y-4 lg:col-span-3">
               {reviews.map((r, i) => (
@@ -91,7 +98,7 @@ export default function EventReviews({
             </ul>
           )}
 
-          <div className={reviews.length > 0 ? "lg:col-span-2" : "lg:col-span-3"}>
+          <div className={reviews.length > 0 ? "lg:col-span-2" : ""}>
             <div className="rounded-2xl border border-neutral-200 bg-[#F6F4EF] p-6 md:p-8 lg:sticky lg:top-28">
               {done ? (
                 <div className="py-6 text-center">
