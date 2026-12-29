@@ -409,11 +409,11 @@ export async function sendNewsletterWelcome({
       tag: "newsletter-welcome",
       to: email,
       toName: name || undefined,
-      subject: "Welcome to DAHRIOLA. — your 10% off code",
+      subject: "Welcome to DAHRIOLA — your 10% off code",
       html: `
         <div style="font-family: Arial, sans-serif; color: #111; max-width: 520px; margin: 0 auto;">
           <h2 style="margin-bottom: 8px;">Welcome${firstName ? `, ${escapeHtml(firstName)}` : ""}</h2>
-          <p>Thank you for joining the DAHRIOLA. family. Here is 10% off your first order:</p>
+          <p>Thank you for joining the DAHRIOLA family. Here is 10% off your first order:</p>
 
           <div style="border: 1px solid #111; padding: 20px; text-align: center; margin: 24px 0;">
             <span style="font-size: 28px; font-weight: bold; letter-spacing: 4px;">${escapeHtml(code)}</span>

@@ -108,7 +108,7 @@ export async function runBirthdays(settings: MarketingSettings, budget: Budget) 
     const picks = wishlist.length ? wishlist : await newArrivals();
     const body = `
       <p>Hi ${firstName(name)},</p>
-      <p>Happy birthday month from all of us at DAHRIOLA. 🎉 To celebrate you, here's <strong>${settings.birthdayDiscount}% off</strong> anything you love.</p>
+      <p>Happy birthday month from all of us at DAHRIOLA! 🎉 To celebrate you, here's <strong>${settings.birthdayDiscount}% off</strong> anything you love.</p>
       ${codeBoxHtml(code, `Your personal code · valid for ${settings.codeValidDays} days · one use`)}
       ${buttonHtml(wishlist.length ? `${SITE_URL}/wishlist` : `${SITE_URL}/category/all`, wishlist.length ? "Treat yourself" : "Shop now")}
       ${productCardsHtml(picks, wishlist.length ? "STILL ON YOUR WISHLIST" : "NEW IN")}
@@ -125,7 +125,7 @@ export async function runBirthdays(settings: MarketingSettings, budget: Budget) 
       to: email,
       name,
       subject: `Happy birthday month, ${String(name || "").trim().split(/\s+/)[0] || "friend"}! A gift from DAHRIOLA. 🎁`,
-      html: marketingShell({ title: `Happy ${MONTHS[today.month - 1]} birthday!`, body, email, reason: "You're receiving this because you joined the DAHRIOLA. newsletter and shared your birthday month." }),
+      html: marketingShell({ title: `Happy ${MONTHS[today.month - 1]} birthday!`, body, email, reason: "You're receiving this because you joined the DAHRIOLA newsletter and shared your birthday month." }),
       kind: "birthday",
       key,
       couponCode: code,
@@ -178,7 +178,7 @@ export async function runAnniversaries(settings: MarketingSettings, budget: Budg
     const code = await createPersonalCoupon({ email, percent: settings.anniversaryDiscount, days: settings.codeValidDays, prefix: "THANKS", purpose: `Anniversary ${today.year}` });
     const body = `
       <p>Hi ${firstName(info.name)},</p>
-      <p>${years === 1 ? "A year ago today" : `${years} years ago today`}, you placed your first DAHRIOLA. order. Thank you for being part of our story.</p>
+      <p>${years === 1 ? "A year ago today" : `${years} years ago today`}, you placed your first DAHRIOLA order. Thank you for being part of our story.</p>
       <p>To say thank you, here's <strong>${settings.anniversaryDiscount}% off</strong> your next piece.</p>
       ${codeBoxHtml(code, `Your personal code · valid for ${settings.codeValidDays} days · one use`)}
       ${buttonHtml(`${SITE_URL}/category/all`, "See what's new")}
@@ -186,8 +186,8 @@ export async function runAnniversaries(settings: MarketingSettings, budget: Budg
     const res = await sendMarketingEmail({
       to: email,
       name: info.name,
-      subject: `Happy DAHRIOLA. anniversary! A thank-you for you`,
-      html: marketingShell({ title: "Happy anniversary", body, email, reason: "You're receiving this because you agreed to DAHRIOLA. news and offers at checkout." }),
+      subject: `Happy DAHRIOLA anniversary! A thank-you for you`,
+      html: marketingShell({ title: "Happy anniversary", body, email, reason: "You're receiving this because you agreed to DAHRIOLA news and offers at checkout." }),
       kind: "anniversary",
       key,
       couponCode: code,
@@ -252,7 +252,7 @@ export async function runReviewRequests(settings: MarketingSettings, budget: Bud
     const cards = products.map((p) => ({ ...p, slug: p.slug ? `${p.slug}#reviews` : p.slug, note: "Leave a review →" }));
     const body = `
       <p>Hi ${firstName(order.name)},</p>
-      <p>We hope you're loving your new DAHRIOLA. ${products.length > 1 ? "pieces" : "piece"}! Every outfit is made with care, and hearing how it fits and feels means the world to us (and helps other shoppers too).</p>
+      <p>We hope you're loving your new DAHRIOLA ${products.length > 1 ? "pieces" : "piece"}! Every outfit is made with care, and hearing how it fits and feels means the world to us (and helps other shoppers too).</p>
       <p>Would you take a minute to leave a review?</p>
       ${productCardsHtml(cards)}
       ${buttonHtml(`${SITE_URL}/product/${products[0].slug}#reviews`, "Write a review")}
@@ -260,7 +260,7 @@ export async function runReviewRequests(settings: MarketingSettings, budget: Bud
     const res = await sendMarketingEmail({
       to: order.email,
       name: order.name,
-      subject: "How are you loving your DAHRIOLA. order?",
+      subject: "How are you loving your DAHRIOLA order?",
       html: marketingShell({ title: "How did we do?", body, email: order.email, reason: "You're receiving this because you recently ordered from DAHRIOLA." }),
       kind: "review-request",
       key: `review-${order._id}`,

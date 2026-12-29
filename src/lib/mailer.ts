@@ -62,7 +62,7 @@ export async function sendListCreatedEmail(p: {
     <hr style="border:none;border-top:1px solid #eee;margin:24px 0;">
     <p style="font-size:13px;color:#555;"><strong>Keep this email.</strong> To edit your ${what}, change your delivery address or switch the link off, use your private link below. Don't share it.</p>
     <p style="text-align:center;margin:18px 0;">${button(p.manageUrl, `Manage my ${what}`)}</p>`;
-  return sendMail({ tag: "shared-list-created", to: p.to, toName: p.ownerName, subject: `Your DAHRIOLA. ${what} is ready to share`, html: shell(`Your ${what} is ready to share`, body) });
+  return sendMail({ tag: "shared-list-created", to: p.to, toName: p.ownerName, subject: `Your DAHRIOLA ${what} is ready to share`, html: shell(`Your ${what} is ready to share`, body) });
 }
 
 /** Gift milestones on a shared wishlist: three gifts bought, then the whole list bought. */
@@ -76,14 +76,14 @@ export async function sendGiftMilestoneEmail(p: {
   if (p.milestone === "three") {
     const body = `
       <p>Hi ${first},</p>
-      <p><strong>Three gifts</strong> have now been bought from your DAHRIOLA. wishlist. Your people are showing up for you! 🔥</p>
+      <p><strong>Three gifts</strong> have now been bought from your DAHRIOLA wishlist. Your people are showing up for you! 🔥</p>
       <p>There's still more on your list. Share it again and keep the love coming.</p>
       <p style="text-align:center;margin:24px 0;">${button(p.manageUrl, "Share my wishlist")}</p>`;
     return sendMail({ tag: "wishlist-three-gifts", to: p.to, toName: p.ownerName, subject: "Na you dey hot! 🔥 3 gifts from your wishlist", html: shell("Na you dey hot!", body) });
   }
   const body = `
     <p>Hi ${first},</p>
-    <p>Every single piece on your DAHRIOLA. wishlist has been bought for you. Your wishlist is officially cleared! 🎉</p>
+    <p>Every single piece on your DAHRIOLA wishlist has been bought for you. Your wishlist is officially cleared! 🎉</p>
     <p>We're making each piece with care and we'll be in touch about delivery.</p>
     <p>Already dreaming of what's next? Start a new wishlist and keep it ready for the next celebration.</p>
     <p style="text-align:center;margin:24px 0;">${button(`${SITE_URL}/category/all`, "Start a new wishlist")}</p>`;
@@ -110,7 +110,7 @@ export async function sendGiftReceivedEmail(p: {
   const delivery = p.deliverToOwner
     ? `<p>It's being made and will be delivered to the address you saved. We'll be in touch about delivery.</p>`
     : `<p>${from} is arranging delivery.</p>`;
-  const body = `<p>Hi ${first},</p><p><strong>${from}</strong> just sent you a gift from your DAHRIOLA. list! 🎁</p>${items}${message}${delivery}`;
+  const body = `<p>Hi ${first},</p><p><strong>${from}</strong> just sent you a gift from your DAHRIOLA list! 🎁</p>${items}${message}${delivery}`;
   return sendMail({ tag: "gift-received", to: p.to, toName: p.ownerName, subject: `🎁 ${from} sent you a gift from DAHRIOLA.`, html: shell("You've received a gift", body) });
 }
 
@@ -244,7 +244,7 @@ export async function sendOrderReceiptEmail(p: {
 
   const body = `
     <p>Hi ${first},</p>
-    <p>${p.gift ? `Thank you for your gift for <strong>${esc(p.gift.recipientFirstName)}</strong>! 🎁` : "Thank you for shopping with DAHRIOLA."} Your payment was received and your order is now with our team.</p>
+    <p>${p.gift ? `Thank you for your gift for <strong>${esc(p.gift.recipientFirstName)}</strong>! 🎁` : "Thank you for shopping with DAHRIOLA!"} Your payment was received and your order is now with our team.</p>
     <p style="font-size:12px;letter-spacing:2px;color:#8a8170;margin-top:22px;">ORDER ${esc(p.reference.toUpperCase())}</p>
     <table width="100%" cellpadding="0" cellspacing="0">${rows}</table>
     <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px;">
